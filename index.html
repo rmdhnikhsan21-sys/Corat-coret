@@ -1,0 +1,2199 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Whiteboard Belajar</title>
+  <style>
+    :root {
+      --bg-ui: rgba(15, 23, 42, 0.94);
+      --bg-ui-2: rgba(255, 255, 255, 0.06);
+      --text-ui: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --danger: #ef4444;
+      --success: #10b981;
+      --border: rgba(255, 255, 255, 0.09);
+      --radius: 9px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: #ffffff;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* BANNER ORIENTASI PORTRAIT (KHUSUS HP) */
+    #rotate-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #0f172a;
+      color: #f8fafc;
+      z-index: 999;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 28px;
+      gap: 16px;
+    }
+    #rotate-overlay svg {
+      width: 56px;
+      height: 56px;
+      color: #60a5fa;
+      animation: tiltPhone 2s ease-in-out infinite;
+    }
+    @keyframes tiltPhone {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-90deg); }
+    }
+    #rotate-overlay h2 { font-size: 19px; font-weight: 600; }
+    #rotate-overlay p { font-size: 13.5px; color: #94a3b8; max-width: 280px; line-height: 1.5; }
+    /* Overlay portrait dinonaktifkan agar mode vertikal penuh tetap bisa digunakan */
+    #rotate-overlay { display: none !important; }
+
+    /* TOOLBAR MINIMALIS & MODERN */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      background: var(--bg-ui);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--text-ui);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      white-space: nowrap;
+      flex-shrink: 0;
+      z-index: 50;
+      scrollbar-width: none;
+    }
+    .toolbar::-webkit-scrollbar { display: none; }
+
+    .toolbar.bottom {
+      border-bottom: none;
+      border-top: 1px solid var(--border);
+      justify-content: space-between;
+    }
+
+    .group {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px 5px;
+      background: var(--bg-ui-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      flex-shrink: 0;
+    }
+
+    button.btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 30px;
+      padding: 0 9px;
+      background: transparent;
+      color: var(--text-ui);
+      border: 1px solid transparent;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s, color 0.15s;
+    }
+    button.btn:hover { background: rgba(255, 255, 255, 0.09); }
+    button.btn:active { transform: scale(0.95); }
+    button.btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    button.btn.active-green {
+      background: var(--success);
+      color: #fff;
+    }
+    button.btn.btn-upload-prominent {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      padding: 0 11px;
+    }
+    button.btn.btn-upload-prominent:hover { background: var(--accent-hover); }
+    button.btn.danger { color: #fca5a5; }
+    button.btn.danger:hover { background: rgba(239, 68, 68, 0.2); color: #fff; }
+    button.btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+    .color-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.22);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.12s, border-color 0.12s;
+    }
+    .color-dot:hover { transform: scale(1.12); }
+    .color-dot.active { border-color: #60a5fa; transform: scale(1.18); box-shadow: 0 0 0 2px #0f172a; }
+
+    input[type="color"] {
+      width: 22px;
+      height: 22px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+    }
+    input[type="range"] {
+      width: 62px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    select.sel {
+      height: 28px;
+      padding: 0 7px;
+      background: #1e293b;
+      color: var(--text-ui);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 12px;
+      cursor: pointer;
+      outline: none;
+    }
+    .label-mini {
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 0 4px;
+    }
+
+    /* MODE TAMPILAN PENUH (TERMASUK FALLBACK PSEUDO-FULLSCREEN) */
+    body.pseudo-fs {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      z-index: 9999;
+    }
+    body.pseudo-fs #app {
+      width: 100vw;
+      height: 100dvh;
+    }
+    button.btn {
+      touch-action: manipulation;
+      pointer-events: auto;
+    }
+
+
+    /* OPTIMASI LAYOUT LANDSCAPE & LAYAR PENUH — SEMUA MENU TERLIHAT TANPA TERPOTONG */
+    @media (orientation: landscape) {
+      .toolbar {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 4px;
+        padding: 4px 8px;
+        overflow-x: visible;
+      }
+      .toolbar.bottom {
+        justify-content: center;
+        gap: 4px;
+        padding: 4px 8px;
+      }
+      .group {
+        padding: 2px 4px;
+        gap: 2px;
+      }
+      button.btn {
+        height: 28px;
+        padding: 0 7px;
+        font-size: 11.5px;
+        gap: 4px;
+      }
+      button.btn.btn-upload-prominent {
+        padding: 0 9px;
+      }
+      button.btn svg {
+        width: 14px;
+        height: 14px;
+      }
+      .color-dot {
+        width: 18px;
+        height: 18px;
+      }
+      input[type="color"] {
+        width: 20px;
+        height: 20px;
+      }
+      input[type="range"] {
+        width: 52px;
+      }
+      select.sel {
+        height: 26px;
+        font-size: 11.5px;
+        padding: 0 6px;
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 460px) {
+      .label-full { display: none !important; }
+      .label-short { display: inline !important; }
+      .toolbar, .toolbar.bottom {
+        gap: 3px;
+        padding: 3px 6px;
+      }
+      .group {
+        padding: 2px 3px;
+        gap: 2px;
+      }
+      button.btn {
+        height: 25px;
+        padding: 0 6px;
+        font-size: 11px;
+        gap: 3px;
+      }
+      input[type="range"] {
+        width: 44px;
+      }
+    }
+
+    /* OPTIMASI LAYOUT LAYAR PENUH VERTIKAL (PORTRAIT) — RAMPING 2 BARIS */
+    @media (orientation: portrait) {
+      .label-full { display: none !important; }
+      .label-short { display: inline !important; }
+      .toolbar {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 4px;
+        padding: 4px 4px;
+        overflow-x: visible;
+      }
+      .toolbar.bottom {
+        justify-content: center;
+        gap: 4px;
+        padding: 4px 4px;
+      }
+      .group {
+        padding: 2px 3px;
+        gap: 2px;
+        border-radius: 7px;
+      }
+      button.btn {
+        height: 26px;
+        padding: 0 5px;
+        font-size: 10.5px;
+        gap: 3px;
+        border-radius: 5px;
+      }
+      button.btn.btn-upload-prominent {
+        padding: 0 7px;
+      }
+      button.btn svg {
+        width: 13px;
+        height: 13px;
+      }
+      .color-dot {
+        width: 16px;
+        height: 16px;
+        border-width: 1.5px;
+      }
+      input[type="color"] {
+        width: 18px;
+        height: 18px;
+      }
+      input[type="range"] {
+        width: 44px;
+      }
+      .label-mini {
+        font-size: 10px;
+        padding: 0 2px;
+      }
+      select.sel {
+        height: 24px;
+        font-size: 10.5px;
+        padding: 0 4px;
+      }
+    }
+
+    /* WORKSPACE */
+    #workspace {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      background: #ffffff;
+      touch-action: none;
+    }
+
+    /* BACKGROUND DIAM (FIXED) */
+    #bg-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      background-color: #ffffff;
+    }
+    #bg-layer.tpl-plain { background-color: #ffffff; background-image: none; }
+    #bg-layer.tpl-lined {
+      background-color: #fffdf7;
+      background-image: linear-gradient(to bottom, transparent 31px, #e2e8f0 32px);
+      background-size: 100% 32px;
+    }
+    #bg-layer.tpl-grid {
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(to right, #e5e7eb 1px, transparent 1px),
+        linear-gradient(to bottom, #e5e7eb 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    #bg-layer.tpl-dark {
+      background-color: #0f172a;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.12) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    #locked-photos-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      transform-origin: 0 0;
+      z-index: 2;
+    }
+    #photos-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      transform-origin: 0 0;
+      z-index: 4;
+    }
+    #main-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
+      pointer-events: none;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* FOTO REFERENSI */
+    .ref-photo {
+      position: absolute;
+      pointer-events: auto;
+      border: 2px dashed transparent;
+      border-radius: 6px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.16);
+      transform-origin: top left;
+      transition: box-shadow 0.15s, border-color 0.15s;
+      touch-action: none;
+    }
+    .ref-photo.selected, .ref-photo:hover { border-color: var(--accent); border-style: solid; }
+    .ref-photo.dragging {
+      border-color: var(--success);
+      border-style: solid;
+      box-shadow: 0 10px 26px rgba(16, 185, 129, 0.35);
+      cursor: grabbing;
+      z-index: 20;
+    }
+    .ref-photo.locked { pointer-events: none; border-color: transparent; box-shadow: none; }
+    .ref-photo img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; border-radius: 4px; }
+    .photo-controls {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      transform-origin: top left;
+      transform: scale(calc(1 / var(--zoom, 1)));
+      display: none;
+      align-items: center;
+      gap: 4px;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      padding: 4px 6px;
+      border-radius: 8px;
+      font-size: 11px;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      z-index: 25;
+    }
+    .ref-photo.selected .photo-controls, .ref-photo:hover .photo-controls { display: flex; }
+    .photo-controls button {
+      background: #334155;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      padding: 3px 7px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .photo-controls button:hover { background: var(--accent); }
+    .photo-controls button.del:hover { background: var(--danger); }
+    .photo-resize {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      transform-origin: bottom right;
+      transform: scale(calc(1 / var(--zoom, 1)));
+      width: 24px;
+      height: 24px;
+      background: var(--accent);
+      border: 2px solid #fff;
+      border-radius: 50%;
+      cursor: nwse-resize;
+      display: none;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      z-index: 25;
+    }
+    .photo-resize::after {
+      content: '⤢';
+      color: #fff;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+    }
+    .ref-photo.selected .photo-resize, .ref-photo:hover .photo-resize { display: flex; align-items: center; justify-content: center; }
+
+    /* MODAL POTONG FOTO (CROP) */
+    #crop-modal .modal-card {
+      width: min(94vw, 520px);
+      max-height: 92dvh;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    #crop-stage {
+      position: relative;
+      width: 100%;
+      height: min(56vh, 320px);
+      background: #0f172a;
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+    #crop-img {
+      max-width: 100%;
+      max-height: 100%;
+      display: block;
+      pointer-events: none;
+      user-select: none;
+    }
+    #crop-box {
+      position: absolute;
+      border: 2px solid #38bdf8;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
+      cursor: move;
+      touch-action: none;
+    }
+    #crop-box-handle {
+      position: absolute;
+      right: -10px;
+      bottom: -10px;
+      width: 22px;
+      height: 22px;
+      background: #38bdf8;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      cursor: nwse-resize;
+    }
+
+    /* MODAL */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 300;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 18px 20px;
+      border-radius: 12px;
+      width: min(90vw, 320px);
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+    }
+    .modal-card h3 { font-size: 15px; margin-bottom: 6px; }
+    .modal-card p { font-size: 12.5px; color: #cbd5e1; margin-bottom: 16px; line-height: 1.45; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 6px; }
+
+
+    /* FLOATING BAR UNTUK LASSO (SALIN / TEMPEL) — MODERN & MINIMALIS */
+    #lasso-bar {
+      position: fixed;
+      bottom: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      align-items: center;
+      gap: 4px;
+      padding: 5px;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.15);
+      z-index: 120;
+    }
+    #lasso-bar.show { display: flex; }
+    #lasso-bar button {
+      height: 32px;
+      padding: 0 12px;
+      border: none;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      color: #f8fafc;
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+    }
+    #lasso-bar button svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+    #lasso-bar button:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+    #lasso-bar button.primary {
+      background: #3b82f6;
+      color: #ffffff;
+    }
+    #lasso-bar button.primary:hover {
+      background: #2563eb;
+    }
+    #lasso-bar button.success {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+    }
+    #lasso-bar button.success:hover {
+      background: rgba(16, 185, 129, 0.28);
+    }
+    #lasso-bar button.danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+    }
+    #lasso-bar button.danger:hover {
+      background: rgba(239, 68, 68, 0.28);
+      color: #fecaca;
+    }
+    #lasso-bar button.icon-only {
+      width: 32px;
+      padding: 0;
+      color: #94a3b8;
+    }
+    #lasso-bar button.icon-only:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #f8fafc;
+    }
+    #lasso-bar button:active { transform: scale(0.95); }
+
+    /* TOAST */
+    #toast {
+      position: fixed;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92);
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 18px;
+      font-size: 12px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+      z-index: 250;
+    }
+    #toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <!-- LAYAR AJAKAN PUTAR KE LANDSCAPE (KHUSUS HP PORTRAIT) -->
+  <div id="rotate-overlay">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+      <rect x="6" y="2" width="12" height="20" rx="2" ry="2"/>
+      <line x1="12" y1="18" x2="12.01" y2="18"/>
+    </svg>
+    <h2>Gunakan Mode Landscape</h2>
+    <p>Putar HP Anda ke posisi mendatar agar papan tulis lebih luas dan nyaman digunakan saat belajar.</p>
+
+  </div>
+
+  <div id="app">
+    <!-- TOOLBAR ATAS MINIMALIS -->
+    <div class="toolbar">
+      <div class="group">
+        <button class="btn btn-upload-prominent" id="btn-upload-top" title="Upload Foto Referensi">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span class="label-full">Tambahkan Gambar</span><span class="label-short" style="display:none">Gambar</span>
+        </button>
+        <input type="file" id="photo-input" accept="image/*" style="display:none" />
+      </div>
+
+      <div class="group" id="tools-group">
+        <button class="btn active" data-tool="pen" title="Pena">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
+          Pena
+        </button>
+        <button class="btn" data-tool="highlighter" title="Stabilo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l-6 6v3h9l3-3"/><path d="M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+          Stabilo
+        </button>
+        <button class="btn" data-tool="eraser" title="Penghapus">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8L13.4 2.8c.8-.8 2-.8 2.8 0L21 7.6c.8.8.8 2 0 2.8L11 20"/></svg>
+          Hapus
+        </button>
+        <button class="btn" data-tool="lasso" title="Pilih / Lingkari Tulisan (Lasso)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"><path d="M12 3a9 9 0 0 1 9 9c0 4-3 7-7 7h-1"/><path d="M5 12a7 7 0 0 1 7-7"/><path d="M7 18c-2-1.5-3-3.5-3-6"/><circle cx="11" cy="19" r="2" fill="currentColor" stroke="none"/></svg>
+          Pilih
+        </button>
+        <button class="btn" data-tool="fade" title="Laser Pointer (coretan sementara seperti GoodNotes)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+          Laser
+        </button>
+      </div>
+
+      <div class="group" id="colors-group">
+        <div class="color-dot active" data-color="#111827" style="background:#111827"></div>
+        <div class="color-dot" data-color="#ef4444" style="background:#ef4444"></div>
+        <div class="color-dot" data-color="#2563eb" style="background:#2563eb"></div>
+        <div class="color-dot" data-color="#16a34a" style="background:#16a34a"></div>
+        <div class="color-dot" data-color="#f97316" style="background:#f97316"></div>
+        <div class="color-dot" data-color="#ffffff" style="background:#ffffff"></div>
+        <input type="color" id="color-picker" value="#111827" title="Warna lain" />
+      </div>
+
+      <div class="group">
+        <input type="range" id="size-slider" min="1" max="32" value="4" />
+        <span class="label-mini" id="size-val">4px</span>
+      </div>
+
+      <div class="group">
+        <button class="btn" id="btn-shape-correct" title="Koreksi otomatis garis, segitiga, persegi/persegi panjang, dan lingkaran">◬ <span class="label-full">Koreksi Bangun</span><span class="label-short" style="display:none">Bangun</span></button>
+        <button class="btn active-green" id="btn-smooth" title="Haluskan tulisan otomatis">Haluskan</button>
+      </div>
+    </div>
+
+    <!-- AREA KANVAS -->
+    <div id="workspace">
+      <div id="bg-layer" class="tpl-grid"></div>
+      <div id="locked-photos-layer"></div>
+      <canvas id="main-canvas"></canvas>
+      <div id="photos-layer"></div>
+    </div>
+
+    <!-- TOOLBAR BAWAH MINIMALIS -->
+    <div class="toolbar bottom">
+      <div class="group">
+        <button class="btn" id="btn-undo" title="Undo">↶ Undo</button>
+        <button class="btn" id="btn-redo" title="Redo">↷ Redo</button>
+        <button class="btn danger" id="btn-clear" title="Bersihkan Halaman">🗑</button>
+      </div>
+
+      <div class="group">
+        <button class="btn" id="btn-prev-page">‹</button>
+        <span class="label-mini" id="page-indicator">1 / 1</span>
+        <button class="btn" id="btn-next-page">›</button>
+        <button class="btn" id="btn-add-page" title="Tambah Halaman">+</button>
+      </div>
+
+      <div class="group">
+        <button class="btn" id="btn-zoom-out" title="Perkecil">−</button>
+        <button class="btn" id="btn-zoom-reset" title="Reset Zoom">100%</button>
+        <button class="btn" id="btn-zoom-in" title="Perbesar">+</button>
+      </div>
+
+      <div class="group">
+        <select class="sel" id="bg-select" title="Latar Belakang">
+          <option value="tpl-plain">Polos</option>
+          <option value="tpl-lined">Garis</option>
+          <option value="tpl-grid">Kotak</option>
+          <option value="tpl-dark">Gelap</option>
+        </select>
+        <button class="btn" id="btn-export" title="Ekspor PDF">Ekspor PDF</button>
+        <button class="btn" id="btn-fullscreen" title="Tampilan Penuh">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+          Penuh
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI BERSIHKAN -->
+  <div class="modal-backdrop" id="clear-modal">
+    <div class="modal-card">
+      <h3>Bersihkan halaman?</h3>
+      <p>Semua coretan dan foto pada halaman ini akan dihapus.</p>
+      <div class="modal-actions">
+        <button class="btn" id="modal-cancel">Batal</button>
+        <button class="btn active" style="background:#ef4444" id="modal-confirm">Bersihkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL NAMA FILE EKSPOR PDF -->
+  <div class="modal-backdrop" id="export-modal">
+    <div class="modal-card">
+      <h3>Simpan File PDF</h3>
+      <p>Masukkan nama file sebelum mengunduh:</p>
+      <input type="text" id="export-filename-input" placeholder="Contoh: Catatan Matematika" style="width:100%;height:34px;padding:0 10px;margin-bottom:14px;background:#0f172a;color:#f8fafc;border:1px solid rgba(255,255,255,0.2);border-radius:7px;font-size:13px;outline:none;" />
+      <div class="modal-actions">
+        <button class="btn" id="export-cancel">Batal</button>
+        <button class="btn active" id="export-confirm">Ekspor & Unduh</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL POTONG FOTO -->
+  <div class="modal-backdrop" id="crop-modal">
+    <div class="modal-card">
+      <h3>Potong Foto</h3>
+      <div id="crop-stage">
+        <img id="crop-img" src="" alt="Crop Preview" />
+        <div id="crop-box">
+          <div id="crop-box-handle"></div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="crop-cancel">Batal</button>
+        <button class="btn active" id="crop-apply">Terapkan Potongan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING BAR LASSO -->
+  <div id="lasso-bar">
+    <button id="lasso-copy" class="primary" title="Salin pilihan ke clipboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      <span>Salin</span>
+    </button>
+    <button id="lasso-paste" class="success" style="display:none" title="Tempel di halaman ini">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+      <span>Tempel</span>
+    </button>
+    <button id="lasso-delete" class="danger" title="Hapus pilihan">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+      <span>Hapus</span>
+    </button>
+    <button id="lasso-cancel" class="icon-only" title="Selesai memilih">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const appEl = document.getElementById('app');
+      const workspace = document.getElementById('workspace');
+      const bgLayer = document.getElementById('bg-layer');
+      const lockedPhotosLayer = document.getElementById('locked-photos-layer');
+      const photosLayer = document.getElementById('photos-layer');
+      const mainCanvas = document.getElementById('main-canvas');
+      const ctx = mainCanvas.getContext('2d');
+
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+      }
+
+      // STATE
+      let tool = 'pen';
+      let color = '#111827';
+      let size = 4;
+      let smoothEnabled = true;
+      let straightEnabled = false;
+      let shapeCorrectEnabled = false;
+      let zoom = 1, panX = 0, panY = 0;
+
+      function createPage() {
+        return { strokes: [], undoStack: [], redoStack: [], photos: [], template: 'tpl-grid', zCounter: 1 };
+      }
+
+      const pages = [createPage()];
+      let currentPage = 0;
+      const page = () => pages[currentPage];
+      const cloneStrokes = (arr) => JSON.parse(JSON.stringify(arr));
+
+      function pushUndo() {
+        page().undoStack.push(cloneStrokes(page().strokes));
+        if (page().undoStack.length > 50) page().undoStack.shift();
+        page().redoStack = [];
+      }
+
+      // FULLSCREEN BROWSER & STATUS BAR HP (TOOLBAR TETAP TAMPIL)
+      const btnFullscreen = document.getElementById('btn-fullscreen');
+      const iconEnterFS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg> Penuh';
+      const iconExitFS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg> Normal';
+
+      function isFullscreenActive() {
+        return !!(document.fullscreenElement || document.webkitFullscreenElement);
+      }
+
+      function updateFullscreenBtn() {
+        if (isFullscreenActive()) {
+          btnFullscreen.innerHTML = iconExitFS;
+          btnFullscreen.classList.add('active');
+        } else {
+          btnFullscreen.innerHTML = iconEnterFS;
+          btnFullscreen.classList.remove('active');
+        }
+        setTimeout(resizeCanvases, 120);
+      }
+
+      let pseudoFullscreen = false;
+
+      function updateFullscreenBtnFixed() {
+        if (isFullscreenActive() || pseudoFullscreen) {
+          btnFullscreen.innerHTML = iconExitFS;
+          btnFullscreen.classList.add('active');
+        } else {
+          btnFullscreen.innerHTML = iconEnterFS;
+          btnFullscreen.classList.remove('active');
+        }
+        setTimeout(resizeCanvases, 120);
+      }
+
+      async function toggleFullscreen() {
+        const active = isFullscreenActive() || pseudoFullscreen;
+        if (!active) {
+          let nativeOk = false;
+          try {
+            const el = document.documentElement;
+            if (el.requestFullscreen) {
+              await el.requestFullscreen({ navigationUI: 'hide' });
+              nativeOk = true;
+            } else if (el.webkitRequestFullscreen) {
+              el.webkitRequestFullscreen();
+              nativeOk = true;
+            } else if (el.mozRequestFullScreen) {
+              el.mozRequestFullScreen();
+              nativeOk = true;
+            } else if (el.msRequestFullscreen) {
+              el.msRequestFullscreen();
+              nativeOk = true;
+            }
+            // Biarkan orientasi mengikuti posisi HP (mendukung penuh vertikal & horizontal)
+          } catch (e) {
+            nativeOk = false;
+          }
+          if (!nativeOk) {
+            pseudoFullscreen = true;
+            document.body.classList.add('pseudo-fs');
+            showToast('Mode layar penuh aktif (ketuk Normal untuk keluar)');
+          }
+          updateFullscreenBtnFixed();
+        } else {
+          try {
+            if (isFullscreenActive()) {
+              if (document.exitFullscreen) {
+                await document.exitFullscreen();
+              } else if (document.webkitExitFullscreen) {
+                document.webkitExitFullscreen();
+              } else if (document.mozCancelFullScreen) {
+                document.mozCancelFullScreen();
+              } else if (document.msExitFullscreen) {
+                document.msExitFullscreen();
+              }
+            }
+          } catch (e) {}
+          pseudoFullscreen = false;
+          document.body.classList.remove('pseudo-fs');
+          updateFullscreenBtnFixed();
+        }
+      }
+
+      btnFullscreen.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleFullscreen();
+      });
+      document.addEventListener('fullscreenchange', updateFullscreenBtnFixed);
+      document.addEventListener('webkitfullscreenchange', updateFullscreenBtnFixed);
+
+
+      // RESIZE CANVAS DENGAN DPR
+      function resizeCanvases() {
+        const w = workspace.clientWidth;
+        const h = workspace.clientHeight;
+        if (!w || !h) return;
+        const dpr = window.devicePixelRatio || 1;
+        mainCanvas.width = Math.round(w * dpr);
+        mainCanvas.height = Math.round(h * dpr);
+        render();
+      }
+      window.addEventListener('resize', resizeCanvases);
+      window.addEventListener('orientationchange', () => setTimeout(resizeCanvases, 200));
+
+      function toWorld(clientX, clientY) {
+        const rect = workspace.getBoundingClientRect();
+        return {
+          x: (clientX - rect.left - panX) / zoom,
+          y: (clientY - rect.top - panY) / zoom
+        };
+      }
+
+      function applyLayerTransform() {
+        lockedPhotosLayer.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+        photosLayer.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+        photosLayer.style.setProperty('--zoom', zoom);
+        document.getElementById('btn-zoom-reset').textContent = Math.round(zoom * 100) + '%';
+      }
+
+      function smoothPoints(pts, passes = 2) {
+        if (pts.length < 3) return pts;
+        let arr = pts.map(p => ({ ...p }));
+        for (let k = 0; k < passes; k++) {
+          const out = [arr[0]];
+          for (let i = 1; i < arr.length - 1; i++) {
+            out.push({
+              x: (arr[i - 1].x + arr[i].x * 2 + arr[i + 1].x) / 4,
+              y: (arr[i - 1].y + arr[i].y * 2 + arr[i + 1].y) / 4,
+              p: arr[i].p
+            });
+          }
+          out.push(arr[arr.length - 1]);
+          arr = out;
+        }
+        return arr;
+      }
+
+      function drawStroke(targetCtx, s, renderZoom = zoom) {
+        targetCtx.save();
+        targetCtx.lineCap = 'round';
+        targetCtx.lineJoin = 'round';
+        const scale = renderZoom || 1;
+
+        if (s.type === 'eraser') {
+          targetCtx.globalCompositeOperation = 'destination-out';
+          targetCtx.strokeStyle = 'rgba(0,0,0,1)';
+          targetCtx.lineWidth = (s.size * 3.2) / scale;
+        } else if (s.type === 'highlighter') {
+          targetCtx.globalCompositeOperation = 'source-over';
+          targetCtx.globalAlpha = 0.35;
+          targetCtx.strokeStyle = s.color;
+          targetCtx.lineWidth = (s.size * 4) / scale;
+        } else if (s.type === 'fade') {
+          targetCtx.globalCompositeOperation = 'source-over';
+          targetCtx.strokeStyle = '#ef4444';
+          targetCtx.fillStyle = '#ef4444';
+          targetCtx.lineWidth = Math.max(3, s.size) / scale;
+          targetCtx.shadowColor = 'rgba(239, 68, 68, 0.85)';
+          targetCtx.shadowBlur = 10 / scale;
+        } else {
+          targetCtx.globalCompositeOperation = 'source-over';
+          targetCtx.strokeStyle = s.color;
+          targetCtx.fillStyle = s.color;
+          targetCtx.lineWidth = s.size / scale;
+        }
+
+        if (s.type === 'pen' || s.type === 'highlighter' || s.type === 'eraser' || s.type === 'fade') {
+          const pts = s.points;
+          if (!pts || pts.length === 0) { targetCtx.restore(); return; }
+          targetCtx.beginPath();
+          targetCtx.moveTo(pts[0].x, pts[0].y);
+          if (pts.length === 1) {
+            targetCtx.lineTo(pts[0].x + 0.1, pts[0].y + 0.1);
+          } else {
+            for (let i = 1; i < pts.length - 1; i++) {
+              const mx = (pts[i].x + pts[i + 1].x) / 2;
+              const my = (pts[i].y + pts[i + 1].y) / 2;
+              targetCtx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+            }
+            targetCtx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+          }
+          targetCtx.stroke();
+        } else if (s.type === 'line') {
+          targetCtx.beginPath();
+          targetCtx.moveTo(s.x1, s.y1);
+          targetCtx.lineTo(s.x2, s.y2);
+          targetCtx.stroke();
+        } else if (s.type === 'rect') {
+          targetCtx.strokeRect(s.x1, s.y1, s.x2 - s.x1, s.y2 - s.y1);
+        } else if (s.type === 'triangle' || s.type === 'polygon') {
+          const v = s.vertices;
+          if (v && v.length >= 3) {
+            targetCtx.beginPath();
+            targetCtx.moveTo(v[0].x, v[0].y);
+            for (let i = 1; i < v.length; i++) targetCtx.lineTo(v[i].x, v[i].y);
+            targetCtx.closePath();
+            targetCtx.stroke();
+          }
+        } else if (s.type === 'circle') {
+          const rx = Math.abs(s.x2 - s.x1) / 2;
+          const ry = Math.abs(s.y2 - s.y1) / 2;
+          const cx = (s.x1 + s.x2) / 2;
+          const cy = (s.y1 + s.y2) / 2;
+          targetCtx.beginPath();
+          targetCtx.ellipse(cx, cy, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, Math.PI * 2);
+          targetCtx.stroke();
+        }
+
+        targetCtx.restore();
+      }
+
+
+      const imgCache = new Map();
+      function getCachedImage(src) {
+        if (imgCache.has(src)) return imgCache.get(src);
+        const im = new Image();
+        im.onload = () => render();
+        im.src = src;
+        imgCache.set(src, im);
+        return im;
+      }
+
+
+      // STATE LASSO (SALIN / TEMPEL SEPERTI GOODNOTES)
+      let lassoPath = null;          // titik-titik saat user melingkari
+      let selectedStrokeIdx = [];    // indeks stroke di page().strokes yang terpilih
+      let selectedBBox = null;       // { minX, minY, maxX, maxY }
+      let isDraggingSelection = false;
+      let dragSelLastPt = null;
+      let clipboardStrokes = [];     // hasil salinan stroke (bisa dibawa pindah halaman)
+
+      const lassoBar = document.getElementById('lasso-bar');
+      const btnLassoCopy = document.getElementById('lasso-copy');
+      const btnLassoPaste = document.getElementById('lasso-paste');
+      const btnLassoDelete = document.getElementById('lasso-delete');
+      const btnLassoCancel = document.getElementById('lasso-cancel');
+
+      function updateLassoBar() {
+        const hasSel = selectedStrokeIdx.length > 0 && selectedBBox !== null;
+        const hasClip = clipboardStrokes.length > 0;
+        if (hasSel || hasClip) {
+          lassoBar.classList.add('show');
+          btnLassoCopy.style.display = hasSel ? 'inline-flex' : 'none';
+          btnLassoDelete.style.display = hasSel ? 'inline-flex' : 'none';
+          btnLassoPaste.style.display = hasClip ? 'inline-flex' : 'none';
+        } else {
+          lassoBar.classList.remove('show');
+        }
+      }
+
+      function clearSelection() {
+        selectedStrokeIdx = [];
+        selectedBBox = null;
+        lassoPath = null;
+        isDraggingSelection = false;
+        updateLassoBar();
+      }
+
+      function pointInPolygon(pt, poly) {
+        let inside = false;
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+          const xi = poly[i].x, yi = poly[i].y;
+          const xj = poly[j].x, yj = poly[j].y;
+          const intersect = ((yi > pt.y) !== (yj > pt.y)) &&
+            (pt.x < (xj - xi) * (pt.y - yi) / ((yj - yi) || 1e-6) + xi);
+          if (intersect) inside = !inside;
+        }
+        return inside;
+      }
+
+      function getStrokePoints(s) {
+        if (s.points && s.points.length) return s.points;
+        if (s.type === 'line') return [{ x: s.x1, y: s.y1 }, { x: s.x2, y: s.y2 }, { x: (s.x1+s.x2)/2, y: (s.y1+s.y2)/2 }];
+        if (s.type === 'rect' || s.type === 'circle') {
+          return [
+            { x: s.x1, y: s.y1 }, { x: s.x2, y: s.y1 },
+            { x: s.x2, y: s.y2 }, { x: s.x1, y: s.y2 },
+            { x: (s.x1+s.x2)/2, y: (s.y1+s.y2)/2 }
+          ];
+        }
+        if (s.vertices && s.vertices.length) return s.vertices;
+        return [];
+      }
+
+      function computeSelectionBBox() {
+        if (selectedStrokeIdx.length === 0) { selectedBBox = null; return; }
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (const idx of selectedStrokeIdx) {
+          const s = page().strokes[idx];
+          if (!s) continue;
+          for (const p of getStrokePoints(s)) {
+            if (p.x < minX) minX = p.x;
+            if (p.y < minY) minY = p.y;
+            if (p.x > maxX) maxX = p.x;
+            if (p.y > maxY) maxY = p.y;
+          }
+        }
+        if (!isFinite(minX)) { selectedBBox = null; return; }
+        selectedBBox = { minX: minX - 10, minY: minY - 10, maxX: maxX + 10, maxY: maxY + 10 };
+      }
+
+      function translateStroke(s, dx, dy) {
+        if (s.points) {
+          for (const p of s.points) { p.x += dx; p.y += dy; }
+        }
+        if (typeof s.x1 === 'number') { s.x1 += dx; s.y1 += dy; s.x2 += dx; s.y2 += dy; }
+        if (s.vertices) {
+          for (const v of s.vertices) { v.x += dx; v.y += dy; }
+        }
+      }
+
+      btnLassoCopy.addEventListener('click', () => {
+        if (selectedStrokeIdx.length === 0) return;
+        clipboardStrokes = selectedStrokeIdx
+          .map(idx => page().strokes[idx])
+          .filter(Boolean)
+          .map(s => JSON.parse(JSON.stringify(s)));
+        updateLassoBar();
+        showToast(`${clipboardStrokes.length} coretan disalin — pindah halaman lalu ketuk Tempel`);
+      });
+
+      btnLassoPaste.addEventListener('click', () => {
+        if (clipboardStrokes.length === 0) return;
+        pushUndo();
+        const offset = 24;
+        for (const s of clipboardStrokes) {
+          const copy = JSON.parse(JSON.stringify(s));
+          translateStroke(copy, offset, offset);
+          copy.z = (page().zCounter++);
+          page().strokes.push(copy);
+        }
+        // Kosongkan clipboard dan seleksi agar semua menu (Salin, Tempel, Hapus) otomatis hilang
+        clipboardStrokes = [];
+        clearSelection();
+        render();
+        showToast('Ditempel!');
+      });
+
+      btnLassoDelete.addEventListener('click', () => {
+        if (selectedStrokeIdx.length === 0) return;
+        pushUndo();
+        const set = new Set(selectedStrokeIdx);
+        page().strokes = page().strokes.filter((_, idx) => !set.has(idx));
+        clearSelection();
+        render();
+        showToast('Pilihan dihapus');
+      });
+
+      btnLassoCancel.addEventListener('click', () => {
+        clearSelection();
+        render();
+      });
+
+      let currentStroke = null;
+      let fadingStrokes = [];
+      let fadeRaf = null;
+
+      function tickFadingStrokes() {
+        const now = performance.now();
+        fadingStrokes = fadingStrokes.filter(item => (now - item.start) < item.duration);
+        render();
+        if (fadingStrokes.length > 0) {
+          fadeRaf = requestAnimationFrame(tickFadingStrokes);
+        } else {
+          fadeRaf = null;
+        }
+      }
+
+      function render() {
+        const dpr = window.devicePixelRatio || 1;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, mainCanvas.width, mainCanvas.height);
+
+        ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, panX * dpr, panY * dpr);
+        const renderItems = [];
+        for (const s of page().strokes) {
+          renderItems.push({ kind: 'stroke', z: s.z || 0, data: s });
+        }
+        for (const ph of page().photos) {
+          if (ph.locked) {
+            renderItems.push({ kind: 'photo', z: ph.z || 0, data: ph });
+          }
+        }
+        renderItems.sort((a, b) => a.z - b.z);
+        for (const item of renderItems) {
+          if (item.kind === 'stroke') {
+            drawStroke(ctx, item.data);
+          } else {
+            const ph = item.data;
+            const im = getCachedImage(ph.src);
+            if (im.complete && im.naturalWidth > 0) {
+              ctx.save();
+              ctx.globalAlpha = ph.opacity;
+              ctx.drawImage(im, ph.x, ph.y, ph.w, ph.h);
+              ctx.restore();
+            }
+          }
+        }
+
+        if (fadingStrokes.length > 0) {
+          const now = performance.now();
+          for (const item of fadingStrokes) {
+            const elapsed = now - item.start;
+            const alpha = Math.max(0, 1 - elapsed / item.duration);
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            drawStroke(ctx, item.stroke);
+            ctx.restore();
+          }
+        }
+
+        if (currentStroke) drawStroke(ctx, currentStroke);
+
+        // Gambar jalur lasso saat user sedang melingkari
+        if (lassoPath && lassoPath.length > 1) {
+          ctx.save();
+          ctx.strokeStyle = '#3b82f6';
+          ctx.lineWidth = 2 / zoom;
+          ctx.setLineDash([6 / zoom, 5 / zoom]);
+          ctx.beginPath();
+          ctx.moveTo(lassoPath[0].x, lassoPath[0].y);
+          for (let i = 1; i < lassoPath.length; i++) ctx.lineTo(lassoPath[i].x, lassoPath[i].y);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Gambar kotak seleksi di sekeliling tulisan yang terpilih
+        if (selectedBBox && selectedStrokeIdx.length > 0) {
+          ctx.save();
+          ctx.strokeStyle = '#2563eb';
+          ctx.fillStyle = 'rgba(59, 130, 246, 0.08)';
+          ctx.lineWidth = 2 / zoom;
+          ctx.setLineDash([6 / zoom, 4 / zoom]);
+          const bw = selectedBBox.maxX - selectedBBox.minX;
+          const bh = selectedBBox.maxY - selectedBBox.minY;
+          ctx.fillRect(selectedBBox.minX, selectedBBox.minY, bw, bh);
+          ctx.strokeRect(selectedBBox.minX, selectedBBox.minY, bw, bh);
+          ctx.restore();
+        }
+
+        applyLayerTransform();
+      }
+
+      // DETEKSI BANGUN DATAR AKURAT (RDP SIMPLIFICATION + ANALISIS SUDUT & ELIPS)
+      function perpDist(p, a, b) {
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const lenSq = dx * dx + dy * dy;
+        if (lenSq === 0) return Math.hypot(p.x - a.x, p.y - a.y);
+        const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lenSq));
+        return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+      }
+
+      function rdp(points, eps) {
+        if (points.length <= 2) return points;
+        let maxD = 0, idx = 0;
+        const first = points[0], last = points[points.length - 1];
+        for (let i = 1; i < points.length - 1; i++) {
+          const d = perpDist(points[i], first, last);
+          if (d > maxD) { maxD = d; idx = i; }
+        }
+        if (maxD > eps) {
+          const left = rdp(points.slice(0, idx + 1), eps);
+          const right = rdp(points.slice(idx), eps);
+          return left.slice(0, -1).concat(right);
+        }
+        return [first, last];
+      }
+
+      function detectShape(pts, strokeColor, strokeSize) {
+        if (!pts || pts.length < 6) return null;
+        const first = pts[0], last = pts[pts.length - 1];
+        const endDist = Math.hypot(last.x - first.x, last.y - first.y);
+
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, pathLen = 0;
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i];
+          if (p.x < minX) minX = p.x;
+          if (p.x > maxX) maxX = p.x;
+          if (p.y < minY) minY = p.y;
+          if (p.y > maxY) maxY = p.y;
+          if (i > 0) pathLen += Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y);
+        }
+
+        const bw = maxX - minX, bh = maxY - minY, diag = Math.hypot(bw, bh);
+        if (diag < 28) return null;
+
+        // 1. Cek GARIS LURUS (ujung jauh & deviasi maksimum kecil)
+        if (endDist > diag * 0.55) {
+          let maxDev = 0;
+          for (const p of pts) {
+            const d = perpDist(p, first, last);
+            if (d > maxDev) maxDev = d;
+          }
+          if (maxDev < Math.max(10, diag * 0.085) && pathLen < endDist * 1.16) {
+            return {
+              shape: { type: 'line', x1: first.x, y1: first.y, x2: last.x, y2: last.y, color: strokeColor, size: strokeSize },
+              label: 'Garis lurus'
+            };
+          }
+          return null;
+        }
+
+        // 2. Bangun tertutup (ujung awal & akhir cukup dekat)
+        if (endDist < Math.max(48, diag * 0.36)) {
+          const closedPts = pts.slice();
+          closedPts.push({ x: first.x, y: first.y });
+
+          // Sederhanakan dengan RDP untuk mendapatkan sudut nyata
+          let simp = rdp(closedPts, Math.max(8, diag * 0.065));
+          if (simp.length > 1 && Math.hypot(simp[0].x - simp[simp.length - 1].x, simp[0].y - simp[simp.length - 1].y) < diag * 0.12) {
+            simp.pop();
+          }
+
+          // Hapus titik yang hampir segaris (sudut belok < 32 derajat)
+          const corners = [];
+          const n = simp.length;
+          for (let i = 0; i < n; i++) {
+            const prev = simp[(i - 1 + n) % n];
+            const curr = simp[i];
+            const next = simp[(i + 1) % n];
+            const v1x = prev.x - curr.x, v1y = prev.y - curr.y;
+            const v2x = next.x - curr.x, v2y = next.y - curr.y;
+            const m1 = Math.hypot(v1x, v1y), m2 = Math.hypot(v2x, v2y);
+            if (m1 < diag * 0.08 || m2 < diag * 0.08) continue;
+            const cosA = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (m1 * m2)));
+            const angle = Math.acos(cosA) * (180 / Math.PI);
+            if (angle < 148) corners.push(curr);
+          }
+
+          // Hitung error kecocokan elips/lingkaran
+          const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+          const rx = Math.max(1, bw / 2), ry = Math.max(1, bh / 2);
+          let ellipseErr = 0;
+          for (const p of pts) {
+            ellipseErr += Math.abs(Math.hypot((p.x - cx) / rx, (p.y - cy) / ry) - 1);
+          }
+          ellipseErr /= pts.length;
+
+          // Prioritas 1: SEGITIGA (tepat 3 sudut tajam)
+          if (corners.length === 3 && ellipseErr > 0.11) {
+            return {
+              shape: { type: 'triangle', vertices: corners, color: strokeColor, size: strokeSize },
+              label: 'Segitiga'
+            };
+          }
+
+          // Prioritas 2: PERSEGI / PERSEGI PANJANG (mendukung posisi miring/rotasi)
+          if (corners.length === 4 && ellipseErr > 0.08) {
+            // Cek apakah 4 sudut membentuk sisi yang miring jauh dari sumbu X/Y
+            const edgeAngles = [];
+            for (let i = 0; i < 4; i++) {
+              const a = corners[i], b = corners[(i + 1) % 4];
+              let ang = Math.atan2(b.y - a.y, b.x - a.x) * (180 / Math.PI);
+              ang = ((ang % 90) + 90) % 90;
+              edgeAngles.push(Math.min(ang, 90 - ang));
+            }
+            const avgTilt = edgeAngles.reduce((s, v) => s + v, 0) / 4;
+
+            if (avgTilt > 12) {
+              // Persegi / persegi panjang miring: gunakan titik sudut asli agar tetap miring & akurat
+              const d0 = Math.hypot(corners[1].x - corners[0].x, corners[1].y - corners[0].y);
+              const d1 = Math.hypot(corners[2].x - corners[1].x, corners[2].y - corners[1].y);
+              const isSquare = Math.abs(d0 - d1) < Math.max(d0, d1) * 0.22;
+              return {
+                shape: { type: 'polygon', vertices: corners, color: strokeColor, size: strokeSize },
+                label: isSquare ? 'Persegi (miring)' : 'Persegi panjang (miring)'
+              };
+            }
+
+            const isSquare = Math.abs(bw - bh) < Math.max(bw, bh) * 0.18;
+            if (isSquare) {
+              const side = (bw + bh) / 2;
+              return {
+                shape: { type: 'rect', x1: cx - side / 2, y1: cy - side / 2, x2: cx + side / 2, y2: cy + side / 2, color: strokeColor, size: strokeSize },
+                label: 'Persegi'
+              };
+            }
+            return {
+              shape: { type: 'rect', x1: minX, y1: minY, x2: maxX, y2: maxY, color: strokeColor, size: strokeSize },
+              label: 'Persegi panjang'
+            };
+          }
+
+          // Prioritas 3: LINGKARAN / ELIPS
+          if (ellipseErr < 0.22) {
+            const isCircle = Math.abs(bw - bh) < Math.max(bw, bh) * 0.22;
+            if (isCircle) {
+              const r = (bw + bh) / 4;
+              return {
+                shape: { type: 'circle', x1: cx - r, y1: cy - r, x2: cx + r, y2: cy + r, color: strokeColor, size: strokeSize },
+                label: 'Lingkaran'
+              };
+            }
+            return {
+              shape: { type: 'circle', x1: minX, y1: minY, x2: maxX, y2: maxY, color: strokeColor, size: strokeSize },
+              label: 'Elips'
+            };
+          }
+        }
+        return null;
+      }
+
+      // MULTI-TOUCH PINCH TO ZOOM & PAN
+      const activePointers = new Map();
+      let isPinching = false, pinchStartDist = 0, pinchStartZoom = 1;
+      let pinchStartMid = { x: 0, y: 0 }, pinchStartPan = { x: 0, y: 0 }, baselineY = null;
+
+      function getPointerDistAndMid() {
+        const vals = Array.from(activePointers.values());
+        return {
+          dist: Math.hypot(vals[1].clientX - vals[0].clientX, vals[1].clientY - vals[0].clientY),
+          mid: { x: (vals[0].clientX + vals[1].clientX) / 2, y: (vals[0].clientY + vals[1].clientY) / 2 }
+        };
+      }
+
+      workspace.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.ref-photo')) return;
+        activePointers.set(e.pointerId, e);
+        if (activePointers.size === 2) {
+          isPinching = true; currentStroke = null; render();
+          const { dist, mid } = getPointerDistAndMid();
+          pinchStartDist = dist; pinchStartZoom = zoom; pinchStartMid = mid; pinchStartPan = { x: panX, y: panY };
+          return;
+        }
+        if (e.button === 2) return;
+        const pt = toWorld(e.clientX, e.clientY);
+        if (tool === 'lasso') {
+          if (selectedBBox && pt.x >= selectedBBox.minX && pt.x <= selectedBBox.maxX && pt.y >= selectedBBox.minY && pt.y <= selectedBBox.maxY) {
+            // User menyentuh di dalam kotak seleksi -> mulai menggeser
+            pushUndo();
+            isDraggingSelection = true;
+            dragSelLastPt = pt;
+          } else {
+            // Mulai membuat lingkaran lasso baru
+            selectedStrokeIdx = [];
+            selectedBBox = null;
+            lassoPath = [pt];
+            updateLassoBar();
+          }
+          render();
+          return;
+        }
+        if (tool !== 'fade') pushUndo(); baselineY = pt.y;
+        currentStroke = { type: tool, color, size, z: (page().zCounter++), points: [{ x: pt.x, y: pt.y, p: e.pressure || 0.5 }] };
+        render();
+      });
+
+      workspace.addEventListener('pointermove', (e) => {
+        if (activePointers.has(e.pointerId)) activePointers.set(e.pointerId, e);
+        if (isPinching && activePointers.size >= 2) {
+          const { dist, mid } = getPointerDistAndMid();
+          const rect = workspace.getBoundingClientRect();
+          const newZoom = Math.min(4, Math.max(0.5, pinchStartZoom * (dist / Math.max(1, pinchStartDist))));
+          const wx = (pinchStartMid.x - rect.left - pinchStartPan.x) / pinchStartZoom;
+          const wy = (pinchStartMid.y - rect.top - pinchStartPan.y) / pinchStartZoom;
+          zoom = newZoom; panX = (mid.x - rect.left) - wx * zoom; panY = (mid.y - rect.top) - wy * zoom;
+          render(); return;
+        }
+        if (tool === 'lasso') {
+          const pt = toWorld(e.clientX, e.clientY);
+          if (isDraggingSelection && dragSelLastPt) {
+            const dx = pt.x - dragSelLastPt.x;
+            const dy = pt.y - dragSelLastPt.y;
+            for (const idx of selectedStrokeIdx) {
+              const s = page().strokes[idx];
+              if (s) translateStroke(s, dx, dy);
+            }
+            if (selectedBBox) {
+              selectedBBox.minX += dx; selectedBBox.maxX += dx;
+              selectedBBox.minY += dy; selectedBBox.maxY += dy;
+            }
+            dragSelLastPt = pt;
+            render();
+            return;
+          }
+          if (lassoPath) {
+            lassoPath.push(pt);
+            render();
+            return;
+          }
+          return;
+        }
+        if (!currentStroke) return;
+        const pt = toWorld(e.clientX, e.clientY);
+        const ny = (straightEnabled && currentStroke.type === 'pen' && baselineY !== null) ? baselineY + (pt.y - baselineY) * 0.28 : pt.y;
+        currentStroke.points.push({ x: pt.x, y: ny, p: e.pressure || 0.5 });
+        render();
+      });
+
+      function endPointer(e) {
+        activePointers.delete(e.pointerId);
+        if (isPinching && activePointers.size < 2) { isPinching = false; return; }
+        if (tool === 'lasso') {
+          if (isDraggingSelection) {
+            isDraggingSelection = false;
+            dragSelLastPt = null;
+            render();
+            return;
+          }
+          if (lassoPath && lassoPath.length > 3) {
+            const found = [];
+            for (let i = 0; i < page().strokes.length; i++) {
+              const s = page().strokes[i];
+              if (s.type === 'eraser') continue;
+              const pts = getStrokePoints(s);
+              if (pts.some(p => pointInPolygon(p, lassoPath))) {
+                found.push(i);
+              }
+            }
+            selectedStrokeIdx = found;
+            lassoPath = null;
+            computeSelectionBBox();
+            updateLassoBar();
+            if (found.length > 0) showToast(`${found.length} coretan terpilih — geser atau Salin`);
+          } else {
+            lassoPath = null;
+          }
+          render();
+          return;
+        }
+        if (!currentStroke) return;
+        if (currentStroke.type === 'fade') {
+          if (currentStroke.points.length > 2) currentStroke.points = smoothPoints(currentStroke.points, 2);
+          fadingStrokes.push({ stroke: currentStroke, start: performance.now(), duration: 1600 });
+          currentStroke = null;
+          if (!fadeRaf) fadeRaf = requestAnimationFrame(tickFadingStrokes);
+          return;
+        }
+        if (currentStroke.type === 'pen') {
+          if (shapeCorrectEnabled) {
+            const detected = detectShape(currentStroke.points, currentStroke.color, currentStroke.size);
+            if (detected) {
+              detected.shape.z = currentStroke.z || (page().zCounter++);
+              page().strokes.push(detected.shape); currentStroke = null; render();
+              showToast('Dikoreksi: ' + detected.label); return;
+            }
+          }
+          if (smoothEnabled && currentStroke.points.length > 2) currentStroke.points = smoothPoints(currentStroke.points, 2);
+        }
+        page().strokes.push(currentStroke); currentStroke = null; render();
+      }
+      workspace.addEventListener('pointerup', endPointer);
+      workspace.addEventListener('pointercancel', endPointer);
+
+      workspace.addEventListener('wheel', (e) => {
+        if (!e.ctrlKey && !e.metaKey) return;
+        e.preventDefault();
+        const rect = workspace.getBoundingClientRect();
+        const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+        const wx = (mx - panX) / zoom, wy = (my - panY) / zoom;
+        zoom = Math.min(4, Math.max(0.5, zoom * (e.deltaY < 0 ? 1.12 : 0.89)));
+        panX = mx - wx * zoom; panY = my - wy * zoom; render();
+      }, { passive: false });
+
+      // FOTO REFERENSI (TAHAN UNTUK GESER, PERBESAR/PERKECIL, POTONG)
+      let wasFullscreenBeforeUpload = false;
+      let selectedPhotoId = null;
+
+      function addPhotoToPage(src) {
+        const tempImg = new Image();
+        tempImg.onload = () => {
+          const ratio = tempImg.width / Math.max(1, tempImg.height);
+          const w = Math.min(300, Math.max(180, tempImg.width));
+          const h = Math.round(w / ratio);
+          const newPh = { id: 'ph_' + Date.now(), src, x: 60 - panX / zoom, y: 60 - panY / zoom, w, h, opacity: 1, locked: false, z: (page().zCounter++) };
+          page().photos.push(newPh);
+          selectedPhotoId = newPh.id;
+          renderPhotos();
+          showToast('Geser foto untuk memindahkan');
+        };
+        tempImg.src = src;
+      }
+
+      // MODAL POTONG FOTO
+      const cropModal = document.getElementById('crop-modal');
+      const cropImg = document.getElementById('crop-img');
+      const cropBox = document.getElementById('crop-box');
+      const cropBoxHandle = document.getElementById('crop-box-handle');
+      let croppingPhoto = null;
+      let cb = { x: 0, y: 0, w: 0, h: 0 };
+
+      function updateCropBoxUI() {
+        cropBox.style.left = cb.x + 'px';
+        cropBox.style.top = cb.y + 'px';
+        cropBox.style.width = cb.w + 'px';
+        cropBox.style.height = cb.h + 'px';
+      }
+
+      function openCropModal(ph) {
+        croppingPhoto = ph;
+        cropImg.src = ph.src;
+        cropModal.classList.add('open');
+        cropImg.onload = () => {
+          const ir = cropImg.getBoundingClientRect();
+          const sr = document.getElementById('crop-stage').getBoundingClientRect();
+          const offX = ir.left - sr.left;
+          const offY = ir.top - sr.top;
+          cb = {
+            x: offX + ir.width * 0.1,
+            y: offY + ir.height * 0.1,
+            w: ir.width * 0.8,
+            h: ir.height * 0.8
+          };
+          updateCropBoxUI();
+        };
+      }
+
+      cropBox.addEventListener('pointerdown', (e) => {
+        if (e.target === cropBoxHandle) return;
+        e.stopPropagation();
+        const ir = cropImg.getBoundingClientRect();
+        const sr = document.getElementById('crop-stage').getBoundingClientRect();
+        const minX = ir.left - sr.left, minY = ir.top - sr.top;
+        const maxX = minX + ir.width - cb.w, maxY = minY + ir.height - cb.h;
+        const sx = e.clientX, sy = e.clientY, ox = cb.x, oy = cb.y;
+        const onMove = (ev) => {
+          cb.x = Math.min(maxX, Math.max(minX, ox + (ev.clientX - sx)));
+          cb.y = Math.min(maxY, Math.max(minY, oy + (ev.clientY - sy)));
+          updateCropBoxUI();
+        };
+        const onUp = () => { window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+      });
+
+      cropBoxHandle.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        const ir = cropImg.getBoundingClientRect();
+        const sr = document.getElementById('crop-stage').getBoundingClientRect();
+        const maxW = (ir.left - sr.left + ir.width) - cb.x;
+        const maxH = (ir.top - sr.top + ir.height) - cb.y;
+        const sx = e.clientX, sy = e.clientY, ow = cb.w, oh = cb.h;
+        const onMove = (ev) => {
+          cb.w = Math.min(maxW, Math.max(40, ow + (ev.clientX - sx)));
+          cb.h = Math.min(maxH, Math.max(40, oh + (ev.clientY - sy)));
+          updateCropBoxUI();
+        };
+        const onUp = () => { window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+      });
+
+      document.getElementById('crop-cancel').addEventListener('click', () => {
+        cropModal.classList.remove('open');
+        croppingPhoto = null;
+      });
+
+      document.getElementById('crop-apply').addEventListener('click', () => {
+        if (!croppingPhoto) return;
+        const ir = cropImg.getBoundingClientRect();
+        const sr = document.getElementById('crop-stage').getBoundingClientRect();
+        const scaleX = cropImg.naturalWidth / Math.max(1, ir.width);
+        const scaleY = cropImg.naturalHeight / Math.max(1, ir.height);
+        const sx = Math.max(0, (cb.x - (ir.left - sr.left)) * scaleX);
+        const sy = Math.max(0, (cb.y - (ir.top - sr.top)) * scaleY);
+        const sw = Math.max(1, cb.w * scaleX);
+        const sh = Math.max(1, cb.h * scaleY);
+
+        const c = document.createElement('canvas');
+        c.width = Math.round(sw);
+        c.height = Math.round(sh);
+        c.getContext('2d').drawImage(cropImg, sx, sy, sw, sh, 0, 0, c.width, c.height);
+        croppingPhoto.src = c.toDataURL('image/png');
+        const newRatio = sw / sh;
+        croppingPhoto.h = Math.round(croppingPhoto.w / newRatio);
+        cropModal.classList.remove('open');
+        croppingPhoto = null;
+        renderPhotos();
+        showToast('Foto dipotong');
+      });
+
+      function renderPhotos() {
+        lockedPhotosLayer.innerHTML = '';
+        photosLayer.innerHTML = '';
+        for (const ph of page().photos) {
+          const el = document.createElement('div');
+          el.className = 'ref-photo' + (ph.locked ? ' locked' : '') + (ph.id === selectedPhotoId ? ' selected' : '');
+          el.style.left = ph.x + 'px'; el.style.top = ph.y + 'px';
+          el.style.width = ph.w + 'px'; el.style.height = ph.h + 'px';
+          el.style.opacity = ph.opacity;
+
+          const img = document.createElement('img'); img.src = ph.src; el.appendChild(img);
+          const ctrl = document.createElement('div'); ctrl.className = 'photo-controls';
+
+          const btnZoomOutPh = document.createElement('button'); btnZoomOutPh.textContent = '−'; btnZoomOutPh.title = 'Perkecil foto';
+          btnZoomOutPh.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const r = ph.h / Math.max(1, ph.w);
+            ph.w = Math.max(70, Math.round(ph.w * 0.85));
+            ph.h = Math.round(ph.w * r);
+            el.style.width = ph.w + 'px'; el.style.height = ph.h + 'px';
+          });
+
+          const btnZoomInPh = document.createElement('button'); btnZoomInPh.textContent = '+'; btnZoomInPh.title = 'Perbesar foto';
+          btnZoomInPh.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const r = ph.h / Math.max(1, ph.w);
+            ph.w = Math.min(1200, Math.round(ph.w * 1.18));
+            ph.h = Math.round(ph.w * r);
+            el.style.width = ph.w + 'px'; el.style.height = ph.h + 'px';
+          });
+
+          const btnCrop = document.createElement('button'); btnCrop.textContent = '✂ Potong';
+          btnCrop.addEventListener('click', (e) => { e.stopPropagation(); openCropModal(ph); });
+
+          const op = document.createElement('input');
+          op.type = 'range'; op.min = '0.2'; op.max = '1'; op.step = '0.05'; op.value = ph.opacity; op.style.width = '42px';
+          op.addEventListener('input', (e) => { e.stopPropagation(); ph.opacity = parseFloat(op.value); el.style.opacity = ph.opacity; });
+
+          const btnLock = document.createElement('button'); btnLock.textContent = 'Kunci';
+          btnLock.addEventListener('click', (e) => { e.stopPropagation(); ph.locked = true; selectedPhotoId = null; renderPhotos(); render(); showToast('Foto dikunci — sekarang bisa dicoret di atasnya'); });
+
+          const btnDel = document.createElement('button'); btnDel.textContent = '✕'; btnDel.className = 'del';
+          btnDel.addEventListener('click', (e) => { e.stopPropagation(); page().photos = page().photos.filter(p => p.id !== ph.id); renderPhotos(); });
+
+          ctrl.append(btnZoomOutPh, btnZoomInPh, btnCrop, op, btnLock, btnDel);
+          el.appendChild(ctrl);
+
+          const handle = document.createElement('div'); handle.className = 'photo-resize'; el.appendChild(handle);
+
+          // GESER LANGSUNG TANPA TAHAN, DAN CUBIT 2 JARI UNTUK PERBESAR/PERKECIL FOTO
+          const phPointers = new Map();
+          let phPinching = false, phStartDist = 0, phStartW = ph.w, phStartH = ph.h;
+          let phDragReady = false, phSX = 0, phSY = 0, phOX = 0, phOY = 0;
+
+          el.addEventListener('pointerdown', (e) => {
+            if (ph.locked || e.target === handle || e.target.closest('.photo-controls')) return;
+            e.stopPropagation();
+            selectedPhotoId = ph.id;
+            document.querySelectorAll('.ref-photo').forEach(p => p.classList.remove('selected'));
+            el.classList.add('selected');
+
+            phPointers.set(e.pointerId, e);
+            if (phPointers.size === 2) {
+              phDragReady = false;
+              phPinching = true;
+              el.classList.remove('dragging');
+              const pts = Array.from(phPointers.values());
+              phStartDist = Math.hypot(pts[1].clientX - pts[0].clientX, pts[1].clientY - pts[0].clientY);
+              phStartW = ph.w;
+              phStartH = ph.h;
+              return;
+            }
+
+            phSX = e.clientX; phSY = e.clientY; phOX = ph.x; phOY = ph.y;
+            phDragReady = true;
+            el.classList.add('dragging');
+          });
+
+          const onPhMove = (ev) => {
+            if (!phPointers.has(ev.pointerId)) return;
+            phPointers.set(ev.pointerId, ev);
+
+            if (phPinching && phPointers.size >= 2) {
+              const pts = Array.from(phPointers.values());
+              const dist = Math.hypot(pts[1].clientX - pts[0].clientX, pts[1].clientY - pts[0].clientY);
+              const scale = dist / Math.max(1, phStartDist);
+              const ratio = phStartH / Math.max(1, phStartW);
+              ph.w = Math.min(1200, Math.max(70, Math.round(phStartW * scale)));
+              ph.h = Math.round(ph.w * ratio);
+              el.style.width = ph.w + 'px';
+              el.style.height = ph.h + 'px';
+              return;
+            }
+
+            if (phDragReady && phPointers.size === 1) {
+              ph.x = phOX + (ev.clientX - phSX) / zoom;
+              ph.y = phOY + (ev.clientY - phSY) / zoom;
+              el.style.left = ph.x + 'px';
+              el.style.top = ph.y + 'px';
+            }
+          };
+
+          const onPhUp = (ev) => {
+            if (!phPointers.has(ev.pointerId)) return;
+            phPointers.delete(ev.pointerId);
+            if (phPointers.size < 2) phPinching = false;
+            if (phPointers.size === 0) {
+              phDragReady = false;
+              el.classList.remove('dragging');
+            }
+          };
+
+          window.addEventListener('pointermove', onPhMove);
+          window.addEventListener('pointerup', onPhUp);
+          window.addEventListener('pointercancel', onPhUp);
+
+          // RESIZE DARI POJOK KANAN BAWAH
+          handle.addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+            const sx = e.clientX, sy = e.clientY, ow = ph.w, oh = ph.h;
+            const onMove = (ev) => {
+              ph.w = Math.max(70, ow + (ev.clientX - sx) / zoom);
+              ph.h = Math.max(50, oh + (ev.clientY - sy) / zoom);
+              el.style.width = ph.w + 'px';
+              el.style.height = ph.h + 'px';
+            };
+            const onUp = () => { window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); };
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
+          });
+
+          if (!ph.locked) {
+            photosLayer.appendChild(el);
+          }
+        }
+      }
+
+      const photoInput = document.getElementById('photo-input');
+      document.getElementById('btn-upload-top').addEventListener('click', () => {
+        wasFullscreenBeforeUpload = isFullscreenActive();
+        photoInput.click();
+      });
+      photoInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = (ev) => addPhotoToPage(ev.target.result);
+          reader.readAsDataURL(file);
+        }
+        photoInput.value = '';
+        if (wasFullscreenBeforeUpload && !isFullscreenActive()) {
+          setTimeout(() => {
+            const el = document.documentElement;
+            if (el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+          }, 250);
+        }
+      });
+
+      workspace.addEventListener('dragover', (e) => e.preventDefault());
+      workspace.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const file = e.dataTransfer.files[0];
+        if (file && file.type.startsWith('image/')) {
+          const reader = new FileReader(); reader.onload = (ev) => addPhotoToPage(ev.target.result); reader.readAsDataURL(file);
+        }
+      });
+      window.addEventListener('paste', (e) => {
+        for (const item of (e.clipboardData?.items || [])) {
+          if (item.type.startsWith('image/')) {
+            const reader = new FileReader(); reader.onload = (ev) => addPhotoToPage(ev.target.result); reader.readAsDataURL(item.getAsFile());
+          }
+        }
+      });
+
+      // KONTROL TOOLBAR
+      document.querySelectorAll('#tools-group [data-tool]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#tools-group [data-tool]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active'); tool = btn.dataset.tool;
+        });
+      });
+
+      const colorPicker = document.getElementById('color-picker');
+      document.querySelectorAll('.color-dot').forEach(dot => {
+        dot.addEventListener('click', () => {
+          document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+          dot.classList.add('active'); color = dot.dataset.color; colorPicker.value = color;
+        });
+      });
+      colorPicker.addEventListener('input', (e) => {
+        color = e.target.value;
+        document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+      });
+
+      const sizeSlider = document.getElementById('size-slider'), sizeVal = document.getElementById('size-val');
+      sizeSlider.addEventListener('input', (e) => { size = parseInt(e.target.value, 10); sizeVal.textContent = size + 'px'; });
+
+      const btnShapeCorrect = document.getElementById('btn-shape-correct');
+      btnShapeCorrect.addEventListener('click', () => {
+        shapeCorrectEnabled = !shapeCorrectEnabled;
+        btnShapeCorrect.classList.toggle('active-green', shapeCorrectEnabled);
+        showToast(shapeCorrectEnabled ? 'Koreksi Bangun aktif' : 'Koreksi Bangun nonaktif');
+      });
+
+      const btnSmooth = document.getElementById('btn-smooth');
+      btnSmooth.addEventListener('click', () => { smoothEnabled = !smoothEnabled; btnSmooth.classList.toggle('active-green', smoothEnabled); });
+
+      // Tombol Rata dan Rapikan telah dihapus
+
+      document.getElementById('btn-undo').addEventListener('click', () => {
+        if (page().undoStack.length === 0) return;
+        page().redoStack.push(cloneStrokes(page().strokes)); page().strokes = page().undoStack.pop(); render();
+      });
+      document.getElementById('btn-redo').addEventListener('click', () => {
+        if (page().redoStack.length === 0) return;
+        page().undoStack.push(cloneStrokes(page().strokes)); page().strokes = page().redoStack.pop(); render();
+      });
+
+      const clearModal = document.getElementById('clear-modal');
+      document.getElementById('btn-clear').addEventListener('click', () => clearModal.classList.add('open'));
+      document.getElementById('modal-cancel').addEventListener('click', () => clearModal.classList.remove('open'));
+      document.getElementById('modal-confirm').addEventListener('click', () => {
+        pushUndo(); page().strokes = []; page().photos = [];
+        render(); renderPhotos(); clearModal.classList.remove('open'); showToast('Halaman dibersihkan');
+      });
+
+      const bgSelect = document.getElementById('bg-select'), pageIndicator = document.getElementById('page-indicator');
+      function updatePageUI() {
+        selectedStrokeIdx = []; selectedBBox = null; lassoPath = null; updateLassoBar();
+        pageIndicator.textContent = `${currentPage + 1} / ${pages.length}`;
+        bgSelect.value = page().template; bgLayer.className = page().template;
+        renderPhotos(); render();
+      }
+      document.getElementById('btn-prev-page').addEventListener('click', () => { if (currentPage > 0) { currentPage--; updatePageUI(); } });
+      document.getElementById('btn-next-page').addEventListener('click', () => { if (currentPage < pages.length - 1) { currentPage++; updatePageUI(); } });
+      document.getElementById('btn-add-page').addEventListener('click', () => {
+        const np = createPage(); np.template = page().template; pages.push(np); currentPage = pages.length - 1; updatePageUI();
+      });
+
+      bgSelect.addEventListener('change', (e) => {
+        page().template = e.target.value; bgLayer.className = page().template;
+        if (page().template === 'tpl-dark' && color === '#111827') { color = '#ffffff'; colorPicker.value = '#ffffff'; }
+      });
+
+      function zoomAroundCenter(factor) {
+        const cx = workspace.clientWidth / 2, cy = workspace.clientHeight / 2;
+        const wx = (cx - panX) / zoom, wy = (cy - panY) / zoom;
+        zoom = Math.min(4, Math.max(0.5, zoom * factor));
+        panX = cx - wx * zoom; panY = cy - wy * zoom; render();
+      }
+      document.getElementById('btn-zoom-in').addEventListener('click', () => zoomAroundCenter(1.2));
+      document.getElementById('btn-zoom-out').addEventListener('click', () => zoomAroundCenter(0.83));
+      document.getElementById('btn-zoom-reset').addEventListener('click', () => { zoom = 1; panX = 0; panY = 0; render(); });
+
+      // EKSPOR PDF MURNI JAVASCRIPT (OFFLINE, TANPA LIBRARY EKSTERNAL)
+      function dataUrlToUint8(dataUrl) {
+        const bin = atob(dataUrl.split(',')[1]);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        return arr;
+      }
+
+      function createPdfFromJpegs(items) {
+        const enc = new TextEncoder();
+        const chunks = [];
+        let offset = 0;
+        const offsets = [0];
+
+        const pushStr = (s) => {
+          const b = enc.encode(s);
+          chunks.push(b);
+          offset += b.length;
+        };
+        const pushBytes = (b) => {
+          chunks.push(b);
+          offset += b.length;
+        };
+
+        pushStr('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
+
+        // 1: Catalog
+        offsets.push(offset);
+        pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+        // Siapkan nomor objek untuk setiap halaman (tiap halaman 3 objek: Page, Image, Content)
+        const pageObjIds = items.map((_, idx) => 3 + idx * 3);
+
+        // 2: Pages
+        offsets.push(offset);
+        pushStr(`2 0 obj\n<< /Type /Pages /Kids [${pageObjIds.map(id => id + ' 0 R').join(' ')}] /Count ${items.length} >>\nendobj\n`);
+
+        for (let idx = 0; idx < items.length; idx++) {
+          const { bytes, width, height } = items[idx];
+          const pId = 3 + idx * 3;
+          const imId = pId + 1;
+          const cId = pId + 2;
+          // Selalu gunakan halaman PDF berorientasi PORTRAIT (A4: 595 x 842 pt)
+          const pageW = 595;
+          const pageH = 842;
+          const imgScale = Math.min(pageW / width, pageH / height);
+          const drawW = Math.round(width * imgScale * 100) / 100;
+          const drawH = Math.round(height * imgScale * 100) / 100;
+          const offsetX = Math.round(((pageW - drawW) / 2) * 100) / 100;
+          const offsetY = Math.round(((pageH - drawH) / 2) * 100) / 100;
+
+          // Page
+          offsets.push(offset);
+          pushStr(`${pId} 0 obj\n<< /Type /Page /Parent 2 0 R /Resources << /XObject << /Im0 ${imId} 0 R >> >> /MediaBox [0 0 ${pageW} ${pageH}] /Contents ${cId} 0 R >>\nendobj\n`);
+
+          // Image XObject (JPEG)
+          offsets.push(offset);
+          pushStr(`${imId} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>\nstream\n`);
+          pushBytes(bytes);
+          pushStr('\nendstream\nendobj\n');
+
+          // Content stream (gambar di tengah halaman portrait dengan rasio tetap utuh)
+          const content = `q\n${drawW} 0 0 ${drawH} ${offsetX} ${offsetY} cm\n/Im0 Do\nQ\n`;
+          offsets.push(offset);
+          pushStr(`${cId} 0 obj\n<< /Length ${content.length} >>\nstream\n${content}endstream\nendobj\n`);
+        }
+
+        // xref
+        const xrefOffset = offset;
+        pushStr(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);
+        for (let i = 1; i < offsets.length; i++) {
+          pushStr(String(offsets[i]).padStart(10, '0') + ' 00000 n \n');
+        }
+        pushStr(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+
+        return new Blob(chunks, { type: 'application/pdf' });
+      }
+
+      const exportModal = document.getElementById('export-modal');
+      const exportFilenameInput = document.getElementById('export-filename-input');
+
+      document.getElementById('btn-export').addEventListener('click', () => {
+        exportFilenameInput.value = '';
+        exportModal.classList.add('open');
+        setTimeout(() => exportFilenameInput.focus(), 80);
+      });
+
+      document.getElementById('export-cancel').addEventListener('click', () => {
+        exportModal.classList.remove('open');
+      });
+
+      exportFilenameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') document.getElementById('export-confirm').click();
+      });
+
+      document.getElementById('export-confirm').addEventListener('click', async () => {
+        let rawName = exportFilenameInput.value.trim();
+        if (!rawName) {
+          showToast('Silakan masukkan nama file terlebih dahulu');
+          exportFilenameInput.focus();
+          return;
+        }
+        // Bersihkan karakter yang tidak valid untuk nama file
+        rawName = rawName.replace(/[\\/:*?"<>|]/g, '').trim();
+        if (!rawName) {
+          showToast('Nama file tidak valid');
+          exportFilenameInput.focus();
+          return;
+        }
+        if (!rawName.toLowerCase().endsWith('.pdf')) {
+          rawName += '.pdf';
+        }
+        exportModal.classList.remove('open');
+        const w = workspace.clientWidth, h = workspace.clientHeight;
+        showToast(`Menyiapkan ${pages.length} halaman PDF...`);
+        const pdfItems = [];
+
+        for (let i = 0; i < pages.length; i++) {
+          const pg = pages[i];
+          const exp = document.createElement('canvas');
+          exp.width = w * 2; exp.height = h * 2;
+          const eCtx = exp.getContext('2d');
+          eCtx.scale(2, 2);
+
+          // Gambar latar belakang sesuai template halaman tersebut
+          const tpl = pg.template;
+          eCtx.fillStyle = tpl === 'tpl-dark' ? '#0f172a' : (tpl === 'tpl-lined' ? '#fffdf7' : '#ffffff');
+          eCtx.fillRect(0, 0, w, h);
+          if (tpl === 'tpl-lined') {
+            eCtx.strokeStyle = '#e2e8f0'; eCtx.lineWidth = 1;
+            for (let y = 32; y < h; y += 32) { eCtx.beginPath(); eCtx.moveTo(0, y); eCtx.lineTo(w, y); eCtx.stroke(); }
+          } else if (tpl === 'tpl-grid' || tpl === 'tpl-dark') {
+            eCtx.strokeStyle = tpl === 'tpl-dark' ? 'rgba(148,163,184,0.16)' : '#e5e7eb'; eCtx.lineWidth = 1;
+            for (let x = 28; x < w; x += 28) { eCtx.beginPath(); eCtx.moveTo(x, 0); eCtx.lineTo(x, h); eCtx.stroke(); }
+            for (let y = 28; y < h; y += 28) { eCtx.beginPath(); eCtx.moveTo(0, y); eCtx.lineTo(w, y); eCtx.stroke(); }
+          }
+
+          eCtx.save();
+          if (i === currentPage) {
+            eCtx.translate(panX, panY);
+            eCtx.scale(zoom, zoom);
+          }
+
+          // Gambar sesuai urutan kronologis (z): tulisan lama < foto terkunci < tulisan baru < foto belum terkunci
+          const expItems = [];
+          for (const s of pg.strokes) expItems.push({ kind: 'stroke', z: s.z || 0, data: s });
+          for (const ph of pg.photos.filter(p => p.locked)) expItems.push({ kind: 'photo', z: ph.z || 0, data: ph });
+          expItems.sort((a, b) => a.z - b.z);
+          for (const item of expItems) {
+            if (item.kind === 'stroke') {
+              drawStroke(eCtx, item.data, (i === currentPage ? zoom : 1));
+            } else {
+              const ph = item.data;
+              await new Promise((resolve) => {
+                const im = new Image();
+                im.onload = () => {
+                  eCtx.save(); eCtx.globalAlpha = ph.opacity;
+                  eCtx.drawImage(im, ph.x, ph.y, ph.w, ph.h);
+                  eCtx.restore(); resolve();
+                };
+                im.onerror = resolve;
+                im.src = ph.src;
+              });
+            }
+          }
+          // Foto yang belum dikunci tetap di paling atas
+          for (const ph of pg.photos.filter(p => !p.locked)) {
+            await new Promise((resolve) => {
+              const im = new Image();
+              im.onload = () => {
+                eCtx.save(); eCtx.globalAlpha = ph.opacity;
+                eCtx.drawImage(im, ph.x, ph.y, ph.w, ph.h);
+                eCtx.restore(); resolve();
+              };
+              im.onerror = resolve;
+              im.src = ph.src;
+            });
+          }
+          eCtx.restore();
+
+          const jpegUrl = exp.toDataURL('image/jpeg', 0.92);
+          pdfItems.push({ bytes: dataUrlToUint8(jpegUrl), width: exp.width, height: exp.height });
+        }
+
+        const pdfBlob = createPdfFromJpegs(pdfItems);
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(pdfBlob);
+        link.download = rawName;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1500);
+        showToast(`PDF (${pages.length} halaman) diunduh`);
+      });
+
+      resizeCanvases();
+      updatePageUI();
+    });
+  </script>
+</body>
+</html>
